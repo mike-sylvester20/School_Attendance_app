@@ -1,0 +1,9 @@
+[phases.setup]
+nixPkgs = ["nodejs_22", "npm"]
+
+[phases.build]
+cmds = [
+    "composer install --no-dev --optimize-autoloader",
+    "npm ci",
+    "npm run build"
+]
