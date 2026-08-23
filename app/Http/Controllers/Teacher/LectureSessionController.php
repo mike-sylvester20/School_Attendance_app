@@ -88,7 +88,7 @@ class LectureSessionController extends Controller
             'scanning_started_at' => now(),
         ]);
 
-        return redirect()->route('teacher.dashboard')->with('success', 'Lecture session started successfully.');
+        return redirect()->route('teacher.sessions.show', $lectureSession)->with('success', 'Lecture session started successfully.');
     }
 
     public function complete(LectureSession $lectureSession, SessionLifecycleNotifier $notifier): RedirectResponse

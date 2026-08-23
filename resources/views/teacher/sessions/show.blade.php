@@ -81,6 +81,10 @@
             data-attendance-endpoint="{{ route('teacher.sessions.attendance.store', $lectureSession) }}">
             <div class="card-header">Attendance Scanner</div>
             <div class="card-body">
+                <div data-scanner-mobile-block hidden>
+                    <p class="mb-0">Attendance scanning is only supported on the class computer. Please use a desktop browser.</p>
+                </div>
+                <div data-scanner-desktop-content>
                 <p class="text-muted">Scan attendance for {{ $lectureSession->subject->name }}.</p>
 
                 <div class="row g-4">
@@ -116,6 +120,7 @@
                             <div class="form-text">Use the 16-character token printed on the student ID card.</div>
                         </form>
                     </div>
+                </div>
                 </div>
             </div>
         </section>

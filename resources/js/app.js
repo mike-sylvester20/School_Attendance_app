@@ -96,7 +96,18 @@ function initializeAttendanceScanner(scannerElement) {
 	const stopButton = scannerElement.querySelector('[data-scanner-stop]');
 	const stateElement = scannerElement.querySelector('[data-scanner-state]');
 	const feedbackElement = scannerElement.querySelector('[data-scanner-feedback]');
+	const mobileBlock = scannerElement.querySelector('[data-scanner-mobile-block]');
+	const desktopContent = scannerElement.querySelector('[data-scanner-desktop-content]');
 	const endpoint = scannerElement.dataset.attendanceEndpoint;
+	const isMobileOrTablet = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Tablet/i.test(navigator.userAgent)
+		|| (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
+
+	if (isMobileOrTablet) {
+		desktopContent?.setAttribute('hidden', 'hidden');
+		mobileBlock?.removeAttribute('hidden');
+		return;
+	}
+
 	const reader = new BrowserQRCodeReader();
 	let preferredDeviceId = window.localStorage.getItem(selectedCameraStorageKey);
 	let currentStream = null;
@@ -117,6 +128,7 @@ function initializeAttendanceScanner(scannerElement) {
 
 		if (deviceId) {
 			preferredDeviceId = deviceId;
+			selectedDeviceWasExplicit = true;
 			window.localStorage.setItem(selectedCameraStorageKey, deviceId);
 
 			if (currentStream && deviceId !== activeDeviceId) {
@@ -126,6 +138,7 @@ function initializeAttendanceScanner(scannerElement) {
 				setState('Camera selected. Start the scanner when ready.');
 			}
 		} else {
+			selectedDeviceWasExplicit = false;
 			startButton.disabled = true;
 			setState('Choose a camera before starting.');
 		}
@@ -169,6 +182,7 @@ function initializeAttendanceScanner(scannerElement) {
 
 			const cameraToSelect = selectedCamera || cameras[0];
 			cameraSelect.value = cameraToSelect.deviceId;
+			selectedDeviceWasExplicit = Boolean(cameraSelect.value);
 			preferredDeviceId = cameraToSelect.deviceId;
 			window.localStorage.setItem(selectedCameraStorageKey, preferredDeviceId);
 			startButton.disabled = false;

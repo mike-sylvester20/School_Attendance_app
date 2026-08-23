@@ -80,7 +80,7 @@ test('session lifecycle freezes the roster at start and generates absences at co
 
     $this->actingAs($teacher->user)
         ->post(route('teacher.sessions.start-scanning', $session))
-        ->assertRedirect(route('teacher.dashboard'));
+        ->assertRedirect(route('teacher.sessions.show', $session));
     expect($session->fresh()->rosterStudents()->whereKey($student->id)->exists())->toBeTrue();
 
     $this->actingAs($teacher->user)
