@@ -25,7 +25,20 @@ use App\Http\Controllers\Teacher\TeacherSessionController;
 use App\Models\SubjectEnrollment;
 use App\Models\TeacherSubject;
 use App\Models\AttendanceLog;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/debug-jobs-xk92', function () {
+    return response()->json([
+        'pending_jobs' => DB::table('jobs')->count(),
+        'pending_jobs_detail' => DB::table('jobs')->get(),
+        'failed_jobs' => DB::table('failed_jobs')->count(),
+        'failed_jobs_detail' => DB::table('failed_jobs')
+            ->orderBy('failed_at', 'desc')
+            ->take(5)
+            ->get(['id', 'connection', 'queue', 'exception', 'failed_at']),
+    ]);
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
