@@ -8,7 +8,8 @@
         </div>
     </div>
 
-    <div class="card">
+    <div class="teacher-session-detail-grid">
+    <div class="card teacher-session-detail-card">
         <div class="card-body">
             <dl class="row mb-0">
                 <dt class="col-sm-3">Subject</dt>
@@ -47,7 +48,7 @@
         $status = $lectureSession->session_status;
     @endphp
 
-    <details class="card mt-4">
+    <details class="card teacher-session-detail-card">
         <summary class="card-header">Session controls</summary>
         <div class="card-body">
     @if ($status === App\Enums\SessionStatus::Scheduled)
@@ -90,9 +91,12 @@
                     </div>
                     <div class="col-lg-5">
                         <label class="form-label" for="scanner-camera">Camera</label>
-                        <select class="form-select" id="scanner-camera" data-scanner-camera disabled>
-                            <option value="">Choose a camera</option>
-                        </select>
+                        <div class="input-group">
+                            <select class="form-select" id="scanner-camera" data-scanner-camera disabled>
+                                <option value="">Choose a camera</option>
+                            </select>
+                            <button type="button" class="btn btn-outline-secondary" data-scanner-refresh title="Refresh cameras" aria-label="Refresh cameras">Refresh</button>
+                        </div>
 
                         <div class="d-flex gap-2 mt-3">
                             <button type="button" class="btn btn-primary" data-scanner-start disabled>Start scanner</button>
@@ -119,8 +123,9 @@
         </div>
     </details>
 
-    <div class="mt-3">
+    <div class="teacher-session-detail-card teacher-session-detail-report">
         <a href="{{ route('teacher.sessions.attendance-report', $lectureSession) }}" class="btn btn-outline-primary">View Attendance Report</a>
+    </div>
     </div>
 </div>
 @endsection

@@ -31,10 +31,10 @@
                             </thead>
                             <tbody>
                                 @foreach ($needsConfirmation as $session)
-                                    <tr>
+                                    <tr class="{{ $session->session_status === App\Enums\SessionStatus::ScanningActive ? 'teacher-session-row--ongoing' : '' }}">
                                         <td>{{ $session->subject->name }}</td>
                                         <td>{{ $session->scheduled_at?->format('Y-m-d H:i') ?? '—' }}</td>
-                                        <td><span class="badge bg-warning text-dark">{{ $session->session_status->label() }}</span></td>
+                                        <td><span class="badge {{ $session->session_status === App\Enums\SessionStatus::ScanningActive ? 'bg-danger' : 'bg-warning text-dark' }}">{{ $session->session_status === App\Enums\SessionStatus::ScanningActive ? 'Ongoing' : $session->session_status->label() }}</span></td>
                                         <td class="d-flex gap-2 flex-wrap">
                                             <a href="{{ route('teacher.sessions.show', $session) }}" class="btn btn-sm btn-outline-primary">View</a>
                                             <form method="POST" action="{{ route('teacher.sessions.confirm', $session) }}" data-confirmation-title="Confirm session" data-confirmation-message="Confirm this scheduled session?">
@@ -73,10 +73,10 @@
                             </thead>
                             <tbody>
                                 @foreach ($upcomingConfirmed as $session)
-                                    <tr>
+                                    <tr class="{{ $session->session_status === App\Enums\SessionStatus::ScanningActive ? 'teacher-session-row--ongoing' : '' }}">
                                         <td>{{ $session->subject->name }}</td>
                                         <td>{{ $session->scheduled_at?->format('Y-m-d H:i') ?? '—' }}</td>
-                                        <td><span class="badge bg-success">{{ $session->session_status->label() }}</span></td>
+                                        <td><span class="badge {{ $session->session_status === App\Enums\SessionStatus::ScanningActive ? 'bg-danger' : 'bg-success' }}">{{ $session->session_status === App\Enums\SessionStatus::ScanningActive ? 'Ongoing' : $session->session_status->label() }}</span></td>
                                         <td><a href="{{ route('teacher.sessions.show', $session) }}" class="btn btn-sm btn-outline-primary">View</a></td>
                                     </tr>
                                 @endforeach
@@ -108,7 +108,7 @@
                             </thead>
                             <tbody>
                                 @foreach ($completed as $session)
-                                    <tr>
+                                    <tr class="{{ $session->session_status === App\Enums\SessionStatus::ScanningActive ? 'teacher-session-row--ongoing' : '' }}">
                                         <td>{{ $session->subject->name }}</td>
                                         <td>{{ $session->scheduled_at?->format('Y-m-d H:i') ?? '—' }}</td>
                                         <td>
@@ -117,7 +117,7 @@
                                                     ? 'bg-danger'
                                                     : 'bg-secondary';
                                             @endphp
-                                            <span class="badge {{ $sessionBadge }}">{{ $session->session_status->label() }}</span>
+                                            <span class="badge {{ $session->session_status === App\Enums\SessionStatus::ScanningActive ? 'bg-danger' : $sessionBadge }}">{{ $session->session_status === App\Enums\SessionStatus::ScanningActive ? 'Ongoing' : $session->session_status->label() }}</span>
                                         </td>
                                         <td><a href="{{ route('teacher.sessions.show', $session) }}" class="btn btn-sm btn-outline-primary">View</a></td>
                                     </tr>

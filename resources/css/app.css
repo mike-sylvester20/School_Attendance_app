@@ -60,6 +60,11 @@ body { background: var(--app-canvas); color: var(--app-ink); }
 .teacher-session-table thead th { background: transparent; border-bottom-color: var(--app-line); color: var(--app-muted); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .teacher-session-table tbody td { vertical-align: middle; }
 .teacher-session-table .btn { white-space: nowrap; }
+.teacher-session-row--ongoing { background: #fff1f2; }
+.teacher-session-row--ongoing td:first-child { border-left: 4px solid #dc3545; }
+.teacher-session-detail-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.teacher-session-detail-card { min-width: 0; }
+.teacher-session-detail-report { grid-column: 1 / -1; }
 .status-badge { border: 1px solid transparent; }
 .status-badge--present { background: #d9f5e5; border-color: #a9e5c1; color: #166534; }
 .status-badge--absent { background: #fde2e2; border-color: #f5b5b5; color: #991b1b; }
@@ -80,3 +85,4 @@ body { background: var(--app-canvas); color: var(--app-ink); }
 .login-muted-link { color: var(--app-muted); font-size: .85rem; }
 @media (max-width: 991.98px) { .app-sidebar { transform: translateX(-100%); } .app-shell.sidebar-open .app-sidebar { transform: translateX(0); } .app-shell__body { margin-left: 0; width: 100%; } .app-main { padding: 20px 16px; } .app-header { padding: 0 16px; } }
 @media (min-width: 992px) { [data-sidebar-toggle] { visibility: hidden; } [data-sidebar-close], [data-sidebar-scrim] { display: none !important; } }
+@media (max-width: 767.98px) { .teacher-session-detail-grid { grid-template-columns: 1fr; } .teacher-session-detail-report { grid-column: auto; } }

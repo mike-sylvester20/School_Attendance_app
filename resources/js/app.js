@@ -91,6 +91,7 @@ document.querySelectorAll('[data-attendance-scanner]').forEach((scannerElement) 
 function initializeAttendanceScanner(scannerElement) {
 	const video = scannerElement.querySelector('[data-scanner-video]');
 	const cameraSelect = scannerElement.querySelector('[data-scanner-camera]');
+	const refreshButton = scannerElement.querySelector('[data-scanner-refresh]');
 	const startButton = scannerElement.querySelector('[data-scanner-start]');
 	const stopButton = scannerElement.querySelector('[data-scanner-stop]');
 	const stateElement = scannerElement.querySelector('[data-scanner-state]');
@@ -108,6 +109,7 @@ function initializeAttendanceScanner(scannerElement) {
 
 	setState('Checking camera availability...');
 	refreshCameras();
+	refreshButton?.addEventListener('click', () => refreshCameras(true));
 
 	cameraSelect.addEventListener('change', () => {
 		selectedDeviceWasExplicit = true;
@@ -141,7 +143,7 @@ function initializeAttendanceScanner(scannerElement) {
 		navigator.mediaDevices?.removeEventListener?.('devicechange', handleDeviceChange);
 	});
 
-	async function refreshCameras() {
+	async function refreshCameras(isManualRefresh = false) {
 		if (!navigator.mediaDevices?.enumerateDevices) {
 			showError('This browser does not support camera access.');
 			return;
@@ -150,9 +152,8 @@ function initializeAttendanceScanner(scannerElement) {
 		try {
 			const devices = await navigator.mediaDevices.enumerateDevices();
 			const cameras = devices.filter((device) => device.kind === 'videoinput');
-			const selectedCameraId = cameraSelect.value;
+			const selectedCameraId = cameraSelect.value || preferredDeviceId;
 			const selectedCamera = cameras.find((camera) => camera.deviceId === selectedCameraId);
-			const preferredCamera = cameras.find((camera) => camera.deviceId === preferredDeviceId);
 
 			cameraSelect.replaceChildren(new Option('Choose a camera', ''));
 			cameras.forEach((camera, index) => {
@@ -166,24 +167,15 @@ function initializeAttendanceScanner(scannerElement) {
 				return;
 			}
 
-			if (preferredDeviceId && !preferredCamera && !selectedCameraId) {
-				selectedDeviceWasExplicit = true;
-				cameraSelect.value = '';
-				startButton.disabled = true;
-				showError('The previously selected camera is unavailable. Choose another camera.');
-				return;
-			}
-
-			if (selectedCameraId && !selectedCamera) {
-				cameraSelect.value = '';
-				startButton.disabled = true;
-				showError('The selected camera is no longer available. Choose another camera.');
-				return;
-			}
-
-			const cameraToSelect = selectedCamera || preferredCamera || cameras[0];
+			const cameraToSelect = selectedCamera || cameras[0];
 			cameraSelect.value = cameraToSelect.deviceId;
+			preferredDeviceId = cameraToSelect.deviceId;
+			window.localStorage.setItem(selectedCameraStorageKey, preferredDeviceId);
 			startButton.disabled = false;
+			if (isManualRefresh && selectedCameraId && !selectedCamera) {
+				showError(`Previously selected camera unavailable. Switched to ${cameraToSelect.label || 'the first available camera'}.`);
+				return;
+			}
 			setState(currentStream ? 'Scanner running.' : 'Camera ready. Start the scanner when ready.');
 		} catch {
 			showError('Camera devices could not be listed. Check browser permissions and try again.');

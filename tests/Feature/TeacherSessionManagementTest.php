@@ -101,11 +101,12 @@ test('scheduled sessions show start and cancel actions', function () {
     $response = $this->actingAs($teacher->user)->get('/teacher/sessions/'.$ownSession->id);
 
     $response->assertOk();
-    $response->assertSee('<details class="card mt-4">', false)
-        ->assertSee('Session controls')
+    $response->assertSee('Session controls')
+        ->assertSee('Start Scanning')
+        ->assertSee('Cancel')
+        ->assertSee('action="'.route('teacher.sessions.start-scanning', $ownSession).'"', false)
+        ->assertSee('action="'.route('teacher.sessions.cancel', $ownSession).'"', false)
         ->assertDontSee('open="open"', false);
-    $response->assertSee(route('teacher.sessions.start-scanning', $ownSession));
-    $response->assertSee(route('teacher.sessions.cancel', $ownSession));
     $response->assertSee('data-confirmation-title="Cancel session"', false)
         ->assertSee('data-confirmation-message="Cancel this scheduled session?"', false)
         ->assertSee('data-confirmation-modal', false)
