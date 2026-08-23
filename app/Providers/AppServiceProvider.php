@@ -12,6 +12,7 @@ use App\Policies\FacultyPolicy;
 use App\Policies\SubjectEnrollmentPolicy;
 use App\Policies\SubjectPolicy;
 use App\Policies\TeacherSubjectPolicy;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -30,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerPolicies();
+
+        if (app()->environment('production') || request()->header('X-Forwarded-Proto') === 'https') {
+            URL::forceScheme('https');
+        }
     }
 
     protected function registerPolicies(): void
