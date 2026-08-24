@@ -52,6 +52,21 @@ Route::get('/debug-logs-xk92', function () {
     return response(implode('', $tail), 200)->header('Content-Type', 'text/plain');
 });
 
+Route::get('/debug-mail-config-xk92', function () {
+    return response()->json([
+        'mailer' => config('mail.default'),
+        'host' => config('mail.mailers.smtp.host'),
+        'port' => config('mail.mailers.smtp.port'),
+        'encryption' => config('mail.mailers.smtp.encryption'),
+        'username_set' => ! empty(config('mail.mailers.smtp.username')),
+        'password_set' => ! empty(config('mail.mailers.smtp.password')),
+        'from_address' => config('mail.from.address'),
+        'from_name' => config('mail.from.name'),
+        'env_mail_host_raw' => env('MAIL_HOST'),
+        'env_mail_port_raw' => env('MAIL_PORT'),
+    ]);
+});
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login']);
