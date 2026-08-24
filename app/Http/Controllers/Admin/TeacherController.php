@@ -7,14 +7,16 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
+use App\Mail\TeacherAccountMail;
 use App\Models\Faculty;
 use App\Models\Teacher;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
@@ -36,12 +38,13 @@ class TeacherController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $teacher = DB::transaction(function () use ($data): Teacher {
+        $password = Str::random(40);
+        $teacher = DB::transaction(function () use ($data, $password): Teacher {
             $user = User::create([
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
                 'email' => $data['email'],
-                'password' => Str::random(40),
+                'password' => $password,
                 'role' => UserRole::Teacher,
                 'status' => UserStatus::Active,
             ]);
@@ -54,7 +57,13 @@ class TeacherController extends Controller
         });
 
         try {
-            Password::sendResetLink(['email' => $teacher->user->email]);
+            $teacher->load('user');
+            $pdfOutput = Pdf::loadView('pdf.teacher-credentials', [
+                'teacher' => $teacher,
+                'password' => $password,
+            ])->output();
+
+            Mail::to($teacher->user->email)->send(new TeacherAccountMail($teacher->user, $password, $pdfOutput));
         } catch (Throwable $exception) {
             Log::warning('teacher_setup.email_failed', [
                 'teacher_id' => $teacher->id,
@@ -63,10 +72,10 @@ class TeacherController extends Controller
             ]);
 
             return redirect()->route('admin.teachers.index')
-                ->with('warning', 'Teacher created, but the password setup link could not be sent.');
+                ->with('warning', 'Teacher created, but the credentials email could not be sent.');
         }
 
-        return redirect()->route('admin.teachers.index')->with('success', 'Teacher created and password setup link sent.');
+        return redirect()->route('admin.teachers.index')->with('success', 'Teacher created and credentials email sent.');
     }
 
     public function show(Teacher $teacher): View

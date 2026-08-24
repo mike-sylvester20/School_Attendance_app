@@ -7,20 +7,23 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
+use App\Mail\StudentAccountMail;
 use App\Models\Course;
 use App\Models\Student;
 use App\Models\User;
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Encoder\Encoder;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
-use Throwable;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
-use Barryvdh\DomPDF\Facade\Pdf;
+use Throwable;
 
 class StudentController extends Controller
 {
@@ -39,12 +42,13 @@ class StudentController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $student = DB::transaction(function () use ($data): Student {
+        $password = Str::random(40);
+        $student = DB::transaction(function () use ($data, $password): Student {
             $user = User::create([
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
                 'email' => $data['email'],
-                'password' => Str::random(40),
+                'password' => $password,
                 'role' => UserRole::Student,
                 'status' => UserStatus::Active,
             ]);
@@ -57,7 +61,15 @@ class StudentController extends Controller
         });
 
         try {
-            Password::sendResetLink(['email' => $student->user->email]);
+            $student->load('user');
+            $qrCodeDataUri = $this->qrCodeDataUri($student->qr_code_token);
+            $pdfOutput = Pdf::loadView('pdf.student-credentials', [
+                'student' => $student,
+                'password' => $password,
+                'qrCodeDataUri' => $qrCodeDataUri,
+            ])->output();
+
+            Mail::to($student->user->email)->send(new StudentAccountMail($student->user, $password, $pdfOutput));
         } catch (Throwable $exception) {
             Log::warning('student_setup.email_failed', [
                 'student_id' => $student->id,
@@ -66,10 +78,50 @@ class StudentController extends Controller
             ]);
 
             return redirect()->route('admin.students.index')
-                ->with('warning', 'Student created, but the password setup link could not be sent.');
+                ->with('warning', 'Student created, but the credentials email could not be sent.');
         }
 
-        return redirect()->route('admin.students.index')->with('success', 'Student created and password setup link sent.');
+        return redirect()->route('admin.students.index')->with('success', 'Student created and credentials email sent.');
+    }
+
+    private function qrCodeDataUri(string $token): string
+    {
+        if (extension_loaded('imagick')) {
+            $qrCode = (string) QrCode::format('png')->size(220)->generate($token);
+
+            return 'data:image/png;base64,'.base64_encode($qrCode);
+        }
+
+        $matrix = Encoder::encode($token, ErrorCorrectionLevel::M())->getMatrix();
+        $moduleCount = $matrix->getWidth();
+        $scale = max(1, intdiv(220, $moduleCount + 8));
+        $imageSize = ($moduleCount + 8) * $scale;
+        $image = imagecreatetruecolor($imageSize, $imageSize);
+        $white = imagecolorallocate($image, 255, 255, 255);
+        $black = imagecolorallocate($image, 0, 0, 0);
+        imagefill($image, 0, 0, $white);
+
+        foreach ($matrix->getArray() as $rowIndex => $row) {
+            foreach ($row as $columnIndex => $value) {
+                if ($value === 1) {
+                    imagefilledrectangle(
+                        $image,
+                        ($columnIndex + 4) * $scale,
+                        ($rowIndex + 4) * $scale,
+                        ($columnIndex + 5) * $scale - 1,
+                        ($rowIndex + 5) * $scale - 1,
+                        $black,
+                    );
+                }
+            }
+        }
+
+        ob_start();
+        imagepng($image);
+        $qrCode = ob_get_clean();
+        imagedestroy($image);
+
+        return 'data:image/png;base64,'.base64_encode((string) $qrCode);
     }
 
     public function show(Student $student): View

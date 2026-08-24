@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Mail\StudentAccountMail;
+use App\Mail\TeacherAccountMail;
 use App\Models\AttendanceLog;
 use App\Models\Course;
 use App\Models\Faculty;
@@ -15,9 +17,9 @@ use App\Models\TeacherSubject;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 
 uses(RefreshDatabase::class);
 
@@ -36,7 +38,7 @@ function recordFacultyCourse(): array
 
 test('admin can create a student, generate its QR token, and send setup notification', function () {
     Notification::fake();
-    Password::shouldReceive('sendResetLink')->once()->andReturn(Password::RESET_LINK_SENT);
+    Mail::fake();
     [$faculty, $course] = recordFacultyCourse();
     $admin = adminRecordManager();
 
@@ -50,11 +52,15 @@ test('admin can create a student, generate its QR token, and send setup notifica
     expect($student->qr_code_token)->toMatch('/\A[A-Za-z0-9]{16}\z/');
     expect($student->user->role)->toBe(UserRole::Student);
     $this->assertDatabaseHas('users', ['email' => 'ada@example.com', 'status' => UserStatus::Active->value]);
+    Mail::assertSent(StudentAccountMail::class, fn (StudentAccountMail $mail): bool => $mail->user->email === 'ada@example.com'
+        && $mail->password !== ''
+        && $mail->pdfOutput !== '');
 });
 
 test('student creation succeeds with a warning when setup email delivery fails', function () {
     Log::spy();
-    Password::shouldReceive('sendResetLink')->once()->andThrow(new RuntimeException('SMTP authentication failed.'));
+    Mail::shouldReceive('to')->once()->andReturnSelf();
+    Mail::shouldReceive('send')->once()->andThrow(new RuntimeException('SMTP authentication failed.'));
     [$faculty, $course] = recordFacultyCourse();
     $admin = adminRecordManager();
 
@@ -64,7 +70,7 @@ test('student creation succeeds with a warning when setup email delivery fails',
     ]);
 
     $response->assertRedirect(route('admin.students.index'))
-        ->assertSessionHas('warning', 'Student created, but the password setup link could not be sent.');
+        ->assertSessionHas('warning', 'Student created, but the credentials email could not be sent.');
     $this->assertDatabaseHas('users', ['email' => 'ada.failed@example.com']);
     $this->assertDatabaseHas('students', ['student_number' => 'STD90003']);
     Log::shouldHaveReceived('warning')->once();
@@ -156,7 +162,7 @@ test('student without history can be deleted with its account', function () {
 });
 
 test('admin can create, edit, and deactivate a teacher', function () {
-    Password::shouldReceive('sendResetLink')->once()->andReturn(Password::RESET_LINK_SENT);
+    Mail::fake();
     [$faculty] = recordFacultyCourse();
     $admin = adminRecordManager();
 
@@ -165,6 +171,9 @@ test('admin can create, edit, and deactivate a teacher', function () {
         'staff_number' => 'STF9001', 'faculty_id' => $faculty->id,
     ])->assertRedirect(route('admin.teachers.index'));
     $teacher = Teacher::where('staff_number', 'STF9001')->firstOrFail();
+    Mail::assertSent(TeacherAccountMail::class, fn (TeacherAccountMail $mail): bool => $mail->user->email === 'grace@example.com'
+        && $mail->password !== ''
+        && $mail->pdfOutput !== '');
 
     $this->actingAs($admin)->put(route('admin.teachers.update', $teacher), [
         'first_name' => 'Grace', 'last_name' => 'Updated', 'email' => 'grace.updated@example.com',
@@ -176,7 +185,8 @@ test('admin can create, edit, and deactivate a teacher', function () {
 
 test('teacher creation succeeds with a warning when setup email delivery fails', function () {
     Log::spy();
-    Password::shouldReceive('sendResetLink')->once()->andThrow(new RuntimeException('SMTP authentication failed.'));
+    Mail::shouldReceive('to')->once()->andReturnSelf();
+    Mail::shouldReceive('send')->once()->andThrow(new RuntimeException('SMTP authentication failed.'));
     [$faculty] = recordFacultyCourse();
     $admin = adminRecordManager();
 
@@ -186,7 +196,7 @@ test('teacher creation succeeds with a warning when setup email delivery fails',
     ]);
 
     $response->assertRedirect(route('admin.teachers.index'))
-        ->assertSessionHas('warning', 'Teacher created, but the password setup link could not be sent.');
+        ->assertSessionHas('warning', 'Teacher created, but the credentials email could not be sent.');
     $this->assertDatabaseHas('users', ['email' => 'grace.failed@example.com']);
     $this->assertDatabaseHas('teachers', ['staff_number' => 'STF9003']);
     Log::shouldHaveReceived('warning')->once();
