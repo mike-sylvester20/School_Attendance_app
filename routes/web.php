@@ -40,6 +40,18 @@ Route::get('/debug-jobs-xk92', function () {
     ]);
 });
 
+Route::get('/debug-logs-xk92', function () {
+    $logPath = storage_path('logs/laravel.log');
+    if (! file_exists($logPath)) {
+        return response('LOG FILE NOT FOUND', 404)->header('Content-Type', 'text/plain');
+    }
+
+    $lines = file($logPath);
+    $tail = array_slice($lines, -150);
+
+    return response(implode('', $tail), 200)->header('Content-Type', 'text/plain');
+});
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login']);
