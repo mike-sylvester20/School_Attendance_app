@@ -20,7 +20,6 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Throwable;
@@ -42,7 +41,7 @@ class StudentController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $password = Str::random(40);
+        $password = (string) $data['student_number'];
         $student = DB::transaction(function () use ($data, $password): Student {
             $user = User::create([
                 'first_name' => $data['first_name'],
@@ -59,6 +58,11 @@ class StudentController extends Controller
                 'course_id' => $data['course_id'],
             ]);
         });
+
+        session()->flash('generated_credentials', [
+            'email' => $student->user->email,
+            'password' => $password,
+        ]);
 
         try {
             $student->load('user');
@@ -78,10 +82,10 @@ class StudentController extends Controller
             ]);
 
             return redirect()->route('admin.students.index')
-                ->with('warning', 'Student created, but the credentials email could not be sent.');
+                ->with('warning', 'Student created. Credentials shown below (email failed to send).');
         }
 
-        return redirect()->route('admin.students.index')->with('success', 'Student created and credentials email sent.');
+        return redirect()->route('admin.students.index')->with('success', 'Student created and credentials emailed.');
     }
 
     private function qrCodeDataUri(string $token): string

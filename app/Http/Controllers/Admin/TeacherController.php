@@ -17,7 +17,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
 
@@ -38,7 +37,7 @@ class TeacherController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $password = Str::random(40);
+        $password = (string) $data['staff_number'];
         $teacher = DB::transaction(function () use ($data, $password): Teacher {
             $user = User::create([
                 'first_name' => $data['first_name'],
@@ -56,6 +55,11 @@ class TeacherController extends Controller
             ]);
         });
 
+        session()->flash('generated_credentials', [
+            'email' => $teacher->user->email,
+            'password' => $password,
+        ]);
+
         try {
             $teacher->load('user');
             $pdfOutput = Pdf::loadView('pdf.teacher-credentials', [
@@ -72,10 +76,10 @@ class TeacherController extends Controller
             ]);
 
             return redirect()->route('admin.teachers.index')
-                ->with('warning', 'Teacher created, but the credentials email could not be sent.');
+                ->with('warning', 'Teacher created. Credentials shown below (email failed to send).');
         }
 
-        return redirect()->route('admin.teachers.index')->with('success', 'Teacher created and credentials email sent.');
+        return redirect()->route('admin.teachers.index')->with('success', 'Teacher created and credentials emailed.');
     }
 
     public function show(Teacher $teacher): View

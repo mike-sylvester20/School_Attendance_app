@@ -48,6 +48,10 @@ test('admin can create a student, generate its QR token, and send setup notifica
     ]);
 
     $response->assertRedirect(route('admin.students.index'));
+    $response->assertSessionHas('generated_credentials', [
+        'email' => 'ada@example.com',
+        'password' => 'STD90001',
+    ]);
     $student = Student::where('student_number', 'STD90001')->firstOrFail();
     expect($student->qr_code_token)->toMatch('/\A[A-Za-z0-9]{16}\z/');
     expect($student->user->role)->toBe(UserRole::Student);
@@ -70,7 +74,11 @@ test('student creation succeeds with a warning when setup email delivery fails',
     ]);
 
     $response->assertRedirect(route('admin.students.index'))
-        ->assertSessionHas('warning', 'Student created, but the credentials email could not be sent.');
+        ->assertSessionHas('warning', 'Student created. Credentials shown below (email failed to send).')
+        ->assertSessionHas('generated_credentials', [
+            'email' => 'ada.failed@example.com',
+            'password' => 'STD90003',
+        ]);
     $this->assertDatabaseHas('users', ['email' => 'ada.failed@example.com']);
     $this->assertDatabaseHas('students', ['student_number' => 'STD90003']);
     Log::shouldHaveReceived('warning')->once();
@@ -170,6 +178,10 @@ test('admin can create, edit, and deactivate a teacher', function () {
         'first_name' => 'Grace', 'last_name' => 'Teacher', 'email' => 'grace@example.com',
         'staff_number' => 'STF9001', 'faculty_id' => $faculty->id,
     ])->assertRedirect(route('admin.teachers.index'));
+    $this->assertEquals([
+        'email' => 'grace@example.com',
+        'password' => 'STF9001',
+    ], session('generated_credentials'));
     $teacher = Teacher::where('staff_number', 'STF9001')->firstOrFail();
     Mail::assertSent(TeacherAccountMail::class, fn (TeacherAccountMail $mail): bool => $mail->user->email === 'grace@example.com'
         && $mail->password !== ''
@@ -196,7 +208,11 @@ test('teacher creation succeeds with a warning when setup email delivery fails',
     ]);
 
     $response->assertRedirect(route('admin.teachers.index'))
-        ->assertSessionHas('warning', 'Teacher created, but the credentials email could not be sent.');
+        ->assertSessionHas('warning', 'Teacher created. Credentials shown below (email failed to send).')
+        ->assertSessionHas('generated_credentials', [
+            'email' => 'grace.failed@example.com',
+            'password' => 'STF9003',
+        ]);
     $this->assertDatabaseHas('users', ['email' => 'grace.failed@example.com']);
     $this->assertDatabaseHas('teachers', ['staff_number' => 'STF9003']);
     Log::shouldHaveReceived('warning')->once();

@@ -157,12 +157,18 @@ function initializeAttendanceScanner(scannerElement) {
 	});
 
 	async function refreshCameras(isManualRefresh = false) {
-		if (!navigator.mediaDevices?.enumerateDevices) {
+		if (!navigator.mediaDevices?.getUserMedia || !navigator.mediaDevices?.enumerateDevices) {
 			showError('This browser does not support camera access.');
 			return;
 		}
 
 		try {
+			const permissionStream = await navigator.mediaDevices.getUserMedia({
+				video: true,
+				audio: false,
+			});
+			permissionStream.getTracks().forEach((track) => track.stop());
+
 			const devices = await navigator.mediaDevices.enumerateDevices();
 			const cameras = devices.filter((device) => device.kind === 'videoinput');
 			const selectedCameraId = cameraSelect.value || preferredDeviceId;
@@ -191,7 +197,8 @@ function initializeAttendanceScanner(scannerElement) {
 				return;
 			}
 			setState(currentStream ? 'Scanner running.' : 'Camera ready. Start the scanner when ready.');
-		} catch {
+		} catch (error) {
+			console.error(error);
 			showError('Camera devices could not be listed. Check browser permissions and try again.');
 		}
 	}
@@ -237,6 +244,7 @@ function initializeAttendanceScanner(scannerElement) {
 			cameraSelect.disabled = false;
 			setState('Scanner running.');
 		} catch (error) {
+			console.error(error);
 			stopScanner();
 			showError(cameraErrorMessage(error));
 		}
@@ -272,7 +280,8 @@ function initializeAttendanceScanner(scannerElement) {
 			});
 			const body = await response.json().catch(() => ({}));
 			handleServerResult(response, body);
-		} catch {
+		} catch (error) {
+			console.error(error);
 			showError('The attendance request failed. Check your connection and try again.');
 		} finally {
 			scanInFlight = false;

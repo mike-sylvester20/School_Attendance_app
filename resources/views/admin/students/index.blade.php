@@ -1,5 +1,8 @@
 @extends('layouts.app')
 @section('content')
 <div class="container"><div class="d-flex justify-content-between mb-4"><h1>Students</h1><a href="{{ route('admin.students.create') }}" class="btn btn-primary">Create Student</a></div>
+@if (session('generated_credentials'))
+<div class="alert alert-warning" role="alert"><h2 class="h5">Generated student credentials</h2><p class="mb-1"><strong>Email:</strong> {{ session('generated_credentials.email') }}</p><p class="mb-2"><strong>Password:</strong> <code>{{ session('generated_credentials.password') }}</code></p><p class="mb-0">Save these credentials - they won't be shown again.</p></div>
+@endif
 <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Name</th><th>Student number</th><th>Course</th><th>Faculty</th><th>Status</th><th>Actions</th></tr></thead><tbody>@forelse ($students as $student)<tr><td><a href="{{ route('admin.students.show', $student) }}">{{ $student->user->first_name }} {{ $student->user->last_name }}</a></td><td>{{ $student->student_number }}</td><td>{{ $student->course->name }}</td><td>{{ $student->course->faculty->name }}</td><td>{{ $student->user->status->label() }}</td><td><a href="{{ route('admin.students.edit', $student) }}" class="btn btn-sm btn-secondary">Edit</a><form method="POST" action="{{ route('admin.students.destroy', $student) }}" class="d-inline">@csrf @method('DELETE')<button class="btn btn-sm btn-danger">Delete / Deactivate</button></form></td></tr>@empty<tr><td colspan="6">No students found.</td></tr>@endforelse</tbody></table></div>{{ $students->links() }}</div>
 @endsection
